@@ -16,6 +16,27 @@ Date: 2026-12-03. Game: `C:\Games\The Sims 4`, Lot 51 Core 1.43.1 reports game `
 Child Dark Form cannot be authored in CAS, as suspected. The CAS UI is age-gated (a Flash/Scaleform
 restriction, not tunable from here). Dark Form does not need CAS to *exist*, only to be *designed*.
 
+## Probe results (2026-12-03, child vampire "Jade Ramirez", Super Rascals installed)
+
+Measured in game with `vkdf.probe*` (milestone 1). These update the layer 2 assessment above:
+
+- The engine **does** build a distinct alt form for a CHILD. Versus the base form it differs in skin tone
+  (`21829` vs `140628`), facial attributes, genetic data and every outfit category. Physique is identical.
+  So the "no visible difference" reports are not explained by a plain copy; layer 2 is largely done by
+  the engine and the open question is whether the result looks right in game.
+- `is_occult_form_available` was already `True` for this Sim, and `_generate_sim_info(VAMPIRE, False)`
+  succeeded (or the form already existed; the probe did not distinguish those cases).
+- `switch_to_occult_type(VAMPIRE)` works for a child: `current_occult_types` becomes VAMPIRE and
+  `trait_OccultVampire_DarkForm` is added; switching back removes it. No exception.
+- The tracker's `_sim_info_map` holds both forms (keys are plain ints `1` = HUMAN, `4` = VAMPIRE, not enum
+  members) and the vampire form is still stored after save and reload.
+- **Side effect:** the first human -> dark -> human round trip changed the human form's outfits (about 32
+  characters of part-id repr per outfit, so roughly two parts each) and its genetic data. Genetic data keeps
+  changing slightly on every switch; outfits stayed stable after the first round trip. Which parts were
+  dropped is unknown (see `tools/casp_names.py` and the part-id dump in `vkdf.probe_switch`).
+- Not yet tested: age-up with an existing alt form; the Show/Hide Dark Form pie-menu interactions for kids
+  without Super Rascals; animations; a Sim with no pre-existing alt form.
+
 ## How Dark Form works (verified in game bytecode and tuning)
 
 Source: `Data\Simulation\Gameplay\simulation.zip` (Python 3.7 `.pyc`), the packaged tuning of the

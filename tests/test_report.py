@@ -43,3 +43,11 @@ def test_broken_wrapper_never_raises():
 
 def test_snapshot_without_tracker():
     assert report.snapshot(SimpleNamespace(occult_tracker=None)) == {"error": "no occult_tracker"}
+
+
+def test_outfit_parts_and_diff():
+    before = report.outfit_parts(Wrapper("p", (3, 1, 2)))
+    after = report.outfit_parts(Wrapper("p", (1, 4)))
+    assert before == {"EVERYDAY:0": [1, 2, 3]}
+    assert report.parts_diff(before, after) == {"EVERYDAY:0": {"removed": [2, 3], "added": [4]}}
+    assert report.parts_diff(before, before) == {}

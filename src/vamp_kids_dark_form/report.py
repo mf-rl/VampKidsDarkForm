@@ -38,6 +38,32 @@ def outfit_entries(wrapper):
     return _safe(collect)
 
 
+def outfit_parts(wrapper):
+    """Return {"CATEGORY:index": [part ids]} so ids can be resolved to CAS part names offline."""
+
+    def collect():
+        result = {}
+        for entry in wrapper.get_all_outfit_entries():
+            category, index = entry[0], entry[1]
+            key = "{}:{}".format(getattr(category, "name", category), index)
+            result[key] = sorted(int(p) for p in wrapper.get_outfit(category, index).part_ids)
+        return result
+
+    return _safe(collect)
+
+
+def parts_diff(before, after):
+    """{outfit: {"removed": [...], "added": [...]}} for outfits whose part sets differ."""
+    if isinstance(before, str) or isinstance(after, str):
+        return {"error": [before, after] if isinstance(before, str) else after}
+    result = {}
+    for key in sorted(set(before) | set(after)):
+        old, new = set(before.get(key, ())), set(after.get(key, ()))
+        if old != new:
+            result[key] = {"removed": sorted(old - new), "added": sorted(new - old)}
+    return result
+
+
 def fingerprint(wrapper):
     """Cheap appearance fingerprint of a SimInfo or SimInfoBaseWrapper."""
     return {
