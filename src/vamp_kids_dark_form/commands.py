@@ -119,3 +119,33 @@ def probe_switch(sim_id: OptionalTargetParam = None, _connection=None):
         _connection,
     )
     return ok
+
+
+def _hold_form(sim_id, connection, occult_type):
+    sim_info = _vampire_sim_info(sim_id, connection)
+    if sim_info is None:
+        return False
+    tracker = sim_info.occult_tracker
+    if not tracker.has_occult_type(OccultType.VAMPIRE):
+        _emit("[VKDF] Sim is not a vampire; aborting", connection)
+        return False
+    try:
+        tracker._occult_form_available = True
+        tracker.switch_to_occult_type(occult_type)
+    except Exception:
+        _emit("[VKDF] switch failed:\n{}".format(traceback.format_exc()), connection)
+        return False
+    _dump("state", report.snapshot(sim_info), connection)
+    return True
+
+
+@sims4.commands.Command("vkdf.dark_on", command_type=sims4.commands.CommandType.Live)
+def dark_on(sim_id: OptionalTargetParam = None, _connection=None):
+    """Mutating: enter VAMPIRE form and STAY there so the result can be inspected visually."""
+    return _hold_form(sim_id, _connection, OccultType.VAMPIRE)
+
+
+@sims4.commands.Command("vkdf.dark_off", command_type=sims4.commands.CommandType.Live)
+def dark_off(sim_id: OptionalTargetParam = None, _connection=None):
+    """Mutating: return to HUMAN form."""
+    return _hold_form(sim_id, _connection, OccultType.HUMAN)
