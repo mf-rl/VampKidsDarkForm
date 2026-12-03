@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<I c="TuningInjector" i="snippet" m="lot51_core.snippets.injector" n="VampKidsDarkForm:Lot51TraitInjector" s="16907569485794246660">
+  <T n="creator_name">VampKidsDarkForm</T>
+  <T n="mod_name">VampKidsDarkForm</T>
+  <T n="minimum_core_version">1.43</T>
+  <T n="minimum_game_version">1.125.59</T>
+  <L n="inject_to_traits">
+    <U>
+      <T n="trait">149527<!--trait_OccultVampire--></T>
+      <L n="buffs">
+        <U>
+          <T n="buff_type">16907569485794246659<!--VampKidsDarkForm:buff_DarkFormAccess--></T>
+        </U>
+      </L>
+    </U>
+  </L>
+</I>

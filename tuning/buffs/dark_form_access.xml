@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<I c="Buff" i="buff" m="buffs.buff" n="VampKidsDarkForm:buff_DarkFormAccess" s="16907569485794246659">
+  <L n="super_affordances">
+    <T>16907569485794246657<!--VampKidsDarkForm:ShowDarkFormChild--></T>
+    <T>16907569485794246658<!--VampKidsDarkForm:HideDarkFormChild--></T>
+  </L>
+  <T n="visible">False</T>
+</I>
