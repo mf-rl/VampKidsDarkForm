@@ -1,0 +1,122 @@
+# VampKidsDarkForm — feasibility analysis
+
+Date: 2026-12-03. Game: `C:\Games\The Sims 4`, Lot 51 Core 1.43.1 reports game `1.129.39.1030`
+(ShadySimDeals was verified on `1.125.59.1030`, so every API below needs a recheck).
+
+## Verdict
+
+**Feasible, in two layers of different confidence.**
+
+| Layer | What it delivers | Confidence |
+|---|---|---|
+| 1. Unlock | Child vampires can enter and leave Dark Form (interactions, trait, form switch) | High. Already demonstrated by the installed Super Rascals mod |
+| 2. Look | Dark Form is visually distinct from the base form for children, without CAS | Medium. Needs a script-built alt form plus appearance modifiers or generated outfits |
+| (3. Custom CAS parts / face morphs) | A hand-sculpted child Dark Form | Out of scope for a script/tuning mod. Needs Sims 4 Studio assets |
+
+Child Dark Form cannot be authored in CAS, as suspected. The CAS UI is age-gated (a Flash/Scaleform
+restriction, not tunable from here). Dark Form does not need CAS to *exist*, only to be *designed*.
+
+## How Dark Form works (verified in game bytecode and tuning)
+
+Source: `Data\Simulation\Gameplay\simulation.zip` (Python 3.7 `.pyc`), the packaged tuning of the
+installed Super Rascals mod (which overrides the vanilla XML), and combined tuning in
+`GP04\SimulationFullBuild0.package`. Tools in `tools/` reproduce all of this.
+
+1. **Dark Form is an occult alternative form, not an outfit.** `sims.occult.occult_tracker.OccultTracker`
+   keeps `_sim_info_map: {OccultType: SimInfoBaseWrapper}`. The vampire entry is a full second SimInfo
+   with its own physical attributes and its own outfit list. `_switch_to_occult_type_internal` swaps
+   outfits, copies shared attributes, re-evaluates appearance modifiers and resends the Sim.
+2. **The toggle is trait-driven.** `SimInfoWithOccultTracker.add_trait(current_occult_trait)` calls
+   `occult_tracker.switch_to_occult_type(VAMPIRE)`. The trait is `trait_OccultVampire_DarkForm`
+   (instance `149528`, `0x24818`); `trait_OccultVampire` is `149527`. Removing it returns the Sim to
+   `HUMAN`. The same switch also runs from `SwitchOccultElement` and from posture entry/exit events.
+3. **Player entry points.** `si_Vampire_ShowDarkForm` (`152200`) and `si_Vampire_HideDarkForm`
+   (`152201`) play animation `occult_Vampire_DarkForm_Change` (`152203`), then at xevt 101 run loots
+   `loot_OccultVampire_ShowDarkForm_Actor` / `HideDarkForm_Actor` and a manual-form buff
+   (`trait_OccultVampire_ManualDarkForm` = `156397`, `buff_Vampire_Hidden_ManualDarkForm`).
+4. **Persistent availability flag.** `OccultTracker._occult_form_available` (saved in
+   `PersistableOccultTracker`) is read by `OccultFormAvailabilityTest`, which both Show/Hide
+   interactions use (`<V t="occult_form_availability"/>`). It is False when the Sim has no designed
+   alt form. There is no setter, only the property `is_occult_form_available`, so the field must be
+   set directly.
+5. **Where children are blocked.** Super Rascals' "ageunlock" package edits exactly these, which
+   tells us the vanilla gating list:
+   - `ages` list of `trait_OccultVampire_DarkForm` and `trait_OccultVampire_Manifested`
+   - `sim_info` `ages` test in both Show/Hide interactions' `test_globals`
+   - `testSet_Vampires_Manifested`
+   - the age-up loot `loot_Trait_Vampire_AgeUpChild` (renamed from `AgeUpTeen`)
+6. **Appearance is not tuned per age on the trait.** `trait_OccultVampire_DarkForm` has no appearance
+   modifiers. The look comes from the alt-form SimInfo itself (player-designed in CAS, defaults from
+   the C++ `generate_occult_siminfo`).
+
+## Why existing kid-vampire mods show no difference
+
+Super Rascals unlocks the interactions and trait for CHILD. Its author reports that the child Dark Form
+no longer differs from the normal form. Consistent with the above: the alt form exists only as a copy
+of the base form, because nobody can design it in CAS for a child. So layer 1 is solved, layer 2 is the
+real work of this mod.
+
+## Options for layer 2 (look)
+
+| Option | Mechanism | Pros | Cons |
+|---|---|---|---|
+| A. Appearance modifiers | Buff/trait applies `SetCASPart`, `RemoveCASPart`, `RandomizeSkintoneFromTags`, `GenerateOutfit` (`buffs.appearance_modifier`) while `trait_InDarkForm`/DarkForm is active | Tuning-only, save-safe, reverts on exit, age-agnostic API | Only existing CAS parts are usable. GP04 has child vampire eye colors (`cuMakeupEyeColor_Vampire*`, about eight). Fangs and face shape are probably morphs and not reachable |
+| B. Uniform-style outfits (your idea) | Dark Form SimInfo owns its outfits. Generate/set a dedicated child outfit through the same outfit-generator machinery that careers and school uniforms use (`sims.outfits.outfit_generator`, `SimInfoBaseWrapper.generate_outfit`) | Gives an unmistakable look (dark clothing, accessories) with existing parts | Clothing only, not face or skin. Must apply in the alt form's wrappers, per outfit category |
+| C. Script-built alt form | On first Dark Form entry, `_generate_sim_info(VAMPIRE, generate_new=True)` then apply A and B to that wrapper, set `_occult_form_available = True` | Same code path adults use for save/load | Private API. C++ `generate_occult_siminfo` behavior for children is unknown and must be probed |
+| D. Copy sculpts from an adult dark form | Read facial attributes from a premade adult vampire's alt form and graft onto the child | Could add real vampire face changes | Fragile protobuf work, ages scale differently, uncanny risk. Stretch goal |
+| E. Custom CASP/GEOM package | New child dark-form parts | Full control | Requires Sims 4 Studio asset authoring, outside this toolchain |
+
+Recommended: **C + A + B**. Do D and E only if the result is not distinct enough.
+
+## Technical risks and unknowns (need live probes)
+
+1. `generate_occult_siminfo` / alt-form generation may fail or be a no-op for CHILD. Probe first.
+2. Dark Form change animation and the `trait_InDarkForm` ASM parameter (idle, walk) may lack child clips,
+   which would show as a T-pose or missing idle. Super Rascals suggests the toggle works, but this is
+   unverified for the current patch.
+3. Aging a kid out of Dark Form: `apply_occult_age` maps wrappers per age. Verify child-to-teen with the
+   alt form already created, in particular outfits and appearance modifiers.
+4. Save/load: `save()` writes each wrapper to `occult_sim_infos`. Verify a child alt form survives reload.
+5. Multiplayer-of-mods conflict: Super Rascals fully replaces tuning instances `149528`, `152200`, `152201`,
+   `153414`, `150055`, `153867`. Two mods replacing one instance means last-loaded wins. Our mod must not
+   replace those. Prefer Lot 51 injection (it has `inject_to_traits`, `test_injection` add/replace tests,
+   `inject_to_affordances`) or a runtime patch of the loaded tuning classes, and must work with or without
+   Super Rascals.
+6. Autonomy: vanilla Hide Dark Form is autonomous (`allow_autonomous True`). Child Sims could flip form
+   on their own after the unlock. Check that is acceptable.
+7. Patch fragility: all of this relies on private fields (`_occult_form_available`, `_sim_info_map`,
+   `_generate_sim_info`). Isolate in one adapter module, as ShadySimDeals does.
+
+## What to reuse from ShadySimDeals
+
+Reuse as-is or nearly:
+
+- `build_mod.py`: dependency-free DBPF writer, STBL builder, SimData builders for trait/buff, DST5 icon
+  pipeline (`tools/directxtex/texconv.exe`), `.ts4script` build via `py -3.7` and `py_compile`
+- `install_mod.ps1` (build, close-game guard, copy, clear `localthumbcache.package`)
+- `tuning/snippets/lot51_phone_injector.xml` pattern for `TuningInjector` (Core 1.43.1 is installed)
+- Architecture rule: all version-sensitive game calls in `sims4_adapters.py`, domain code pure and testable
+- Test style: `pytest` with fake game objects, `pyproject.toml` layout, `DEVELOPMENT.md` live-verification checklist
+- Resource ID scheme: private instance range, for example `0xEAA2...`
+
+Not reusable: pricing, orchestrator, transaction state machine, rabbit holes, pickers, sale consequences.
+
+Note: game tuning XML is not shipped as loose resources. It is compiled into combined tuning. To read vanilla
+XML, use a mod that overrides it (Super Rascals) or Sims 4 Studio export. Do not copy third-party tuning
+files into this repo.
+
+## Proposed milestones
+
+1. **Probe mod** (`ts4script` only): a cheat command that, for the selected child vampire, prints
+   `current_occult_types`, `occult_types`, `is_occult_form_available`, `_sim_info_map` keys, and tries
+   `_generate_sim_info(VAMPIRE, True)` inside try/except. Answers risks 1, 4 and 5 before any content work.
+2. **Unlock without overriding vanilla tuning**: runtime patch or Lot 51 injection for the five gating points,
+   plus `_occult_form_available = True` for child vampires.
+3. **Look**: appearance modifiers (child vampire eyes, skin) on the DarkForm trait, then dark-form outfit generation.
+4. **Verification checklist** on the current patch, then decide about D and E.
+
+## Tooling in this repo
+
+- `tools/dbpf.py`: read DBPF packages (`types`, `grep`)
+- `tools/pycdump.py`: dump names/strings from game `.pyc` (run with `py -3.7`; add `--dis` for bytecode)
+- `tools/casp_scan.py`, `tools/peek.py`: CAS part and resource peeking
