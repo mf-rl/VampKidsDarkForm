@@ -10,4 +10,5 @@ $game = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Electronic Arts
 $mods = Join-Path $game "Mods\VampKidsDarkForm"
 New-Item -ItemType Directory -Force $mods | Out-Null
 Copy-Item -Force (Join-Path $root "dist\VampKidsDarkForm.ts4script") $mods
-Write-Host "Installed VampKidsDarkForm to $mods. Restart the game."
+Copy-Item -Force (Join-Path $root "dist\VampKidsDarkForm.package") $mods
+Write-Host "Installed VampKidsDarkForm to $mods. Requires Lot 51 Core Library 1.43 or newer. Restart the game."

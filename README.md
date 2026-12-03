@@ -5,6 +5,20 @@ Planned The Sims 4 mod: give vampire **children** a Dark Form like adult vampire
 Status: research. See [docs/FEASIBILITY.md](docs/FEASIBILITY.md) for the verdict and how Dark Form
 works in the game scripts.
 
+## Milestone 2: child Show/Hide Dark Form (first cut, untested in game)
+
+Requires Lot 51 Core Library 1.43+. Replaces no vanilla tuning, so it can sit next to Super Rascals.
+
+- Root cause found by probing: Show/Hide Dark Form are granted by the buff `buff_Vampire_IsVampire`, which only
+  `trait_OccultVampire_Manifested` gives, so child vampires without that trait are never offered them.
+- `buff_DarkFormAccess` (hidden) grants our own `Show Dark Form` / `Hide Dark Form` interactions (CHILD only, and
+  not for Sims that already have the Manifested trait, who get the vanilla entries). Lot 51 injects the buff into
+  `trait_OccultVampire`.
+- The interactions play the vanilla change animation, then switch form with the same tracker calls the probe used,
+  and apply the vanilla manual-form loots.
+- At tuning load the script adds CHILD to the vanilla `trait_OccultVampire_DarkForm` `ages` (idempotent).
+- Log events (`dark_form_trait_ages`, `dark_form_switched`, ...) go to `vamp_kids_dark_form.log`.
+
 ## Milestone 1: probe mod
 
 Script-only cheat commands that answer the open risks in the feasibility doc. Select (or pass the id of)
