@@ -4,6 +4,8 @@ import hashlib
 
 VAMPIRE_TRAIT = 149527
 DARK_FORM_TRAIT = 149528
+SHOW_DARK_FORM = 152200
+HIDE_DARK_FORM = 152201
 
 
 def _digest(value):
