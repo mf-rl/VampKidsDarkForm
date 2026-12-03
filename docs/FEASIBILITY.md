@@ -45,6 +45,16 @@ Measured in game with `vkdf.probe*` (milestone 1). These update the layer 2 asse
 - Not yet tested: age-up with an existing alt form; the Show/Hide Dark Form pie-menu interactions for kids
   without Super Rascals; animations; a Sim with no pre-existing alt form.
 
+## Milestone 2 result (2026-12-03)
+
+- Missing pie-menu entry explained: Show/Hide Dark Form are granted by buff `buff_Vampire_IsVampire` (`149543`), which
+  only `trait_OccultVampire_Manifested` (`153867`) gives. `vkdf.probe_menu` showed the vanilla Show test passes for a
+  child, but the interaction is not in `super_affordances`.
+- Fix implemented without replacing vanilla tuning: own Show/Hide interactions + hidden buff injected into
+  `trait_OccultVampire` through Lot 51.
+- **Confirmed in game:** Show Dark Form on child vampire Jade appears, plays the vanilla change animation and switches
+  to the Dark Form. The age patch was a no-op there because Super Rascals had already added CHILD.
+
 ## How Dark Form works (verified in game bytecode and tuning)
 
 Source: `Data\Simulation\Gameplay\simulation.zip` (Python 3.7 `.pyc`), the packaged tuning of the
