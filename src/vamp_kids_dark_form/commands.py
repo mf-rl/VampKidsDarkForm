@@ -149,3 +149,45 @@ def dark_on(sim_id: OptionalTargetParam = None, _connection=None):
 def dark_off(sim_id: OptionalTargetParam = None, _connection=None):
     """Mutating: return to HUMAN form."""
     return _hold_form(sim_id, _connection, OccultType.HUMAN)
+
+
+@sims4.commands.Command("vkdf.probe_menu", command_type=sims4.commands.CommandType.Live)
+def probe_menu(sim_id: OptionalTargetParam = None, _connection=None):
+    """Read-only: why is (or isn't) Show/Hide Dark Form offered to this Sim?"""
+    sim_info = _vampire_sim_info(sim_id, _connection)
+    if sim_info is None:
+        return False
+    try:
+        import services
+        import sims4.resources
+        from interactions.context import InteractionContext
+        from interactions.priority import Priority
+
+        sim = sim_info.get_sim_instance()
+        if sim is None:
+            _emit("[VKDF] Sim is not instanced (not on the active lot)", _connection)
+            return False
+        manager = services.get_instance_manager(sims4.resources.Types.INTERACTION)
+        context = InteractionContext(sim, InteractionContext.SOURCE_PIE_MENU, Priority.High)
+        offered = set(sim.super_affordances(context))
+        result = {"age": sim_info.age.name, "super_affordance_count": len(offered)}
+        for name, guid in (("show", report.SHOW_DARK_FORM), ("hide", report.HIDE_DARK_FORM)):
+            affordance = manager.get(guid)
+            entry = {"found": affordance is not None}
+            if affordance is not None:
+                entry["in_super_affordances"] = affordance in offered
+                try:
+                    entry["test"] = str(affordance.test(sim, context))
+                except Exception as exc:
+                    entry["test"] = "<{}: {}>".format(type(exc).__name__, exc)
+            result[name] = entry
+        result["vampire_traits"] = sorted(
+            "{}={}".format(getattr(t, "__name__", t), getattr(t, "guid64", "?"))
+            for t in sim_info.trait_tracker.equipped_traits
+            if "ampire" in getattr(t, "__name__", "") or "ccult" in getattr(t, "__name__", "")
+        )
+        _dump("menu probe", result, _connection)
+    except Exception:
+        _emit("[VKDF] menu probe failed:\n{}".format(traceback.format_exc()), _connection)
+        return False
+    return True
