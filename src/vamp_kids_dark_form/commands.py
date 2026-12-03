@@ -87,6 +87,7 @@ def probe_switch(sim_id: OptionalTargetParam = None, _connection=None):
         _emit("[VKDF] Sim is not a vampire; aborting", _connection)
         return False
     before = report.fingerprint(sim_info)
+    parts_before = report.outfit_parts(sim_info)
     ok = True
     try:
         tracker._occult_form_available = True
@@ -95,6 +96,7 @@ def probe_switch(sim_id: OptionalTargetParam = None, _connection=None):
         inside = report.fingerprint(sim_info)
         _dump("dark form fingerprint", inside, _connection)
         _emit("[VKDF] keys differing human vs dark: {}".format(report.diff(before, inside)), _connection)
+        _dump("dark form part ids", report.outfit_parts(sim_info), _connection)
     except Exception as exc:
         ok = False
         _emit("[VKDF] switch failed: {!r}\n{}".format(exc, traceback.format_exc()), _connection)
@@ -108,6 +110,12 @@ def probe_switch(sim_id: OptionalTargetParam = None, _connection=None):
         "[VKDF] keys differing human BEFORE vs AFTER round trip: {}".format(
             report.diff(before, report.fingerprint(sim_info))
         ),
+        _connection,
+    )
+    _dump("human part ids before", parts_before, _connection)
+    _dump(
+        "human part ids removed/added by round trip",
+        report.parts_diff(parts_before, report.outfit_parts(sim_info)),
         _connection,
     )
     return ok
