@@ -45,7 +45,7 @@ def probe(sim_id: OptionalTargetParam = None, _connection=None):
     _dump("state", report.snapshot(sim_info), _connection)
     _dump("current form fingerprint", report.fingerprint(sim_info), _connection)
     for occult_type, wrapper in dict(sim_info.occult_tracker._sim_info_map).items():
-        _dump("stored form {}".format(occult_type.name), report.fingerprint(wrapper), _connection)
+        _dump("stored form {}".format(report.occult_name(occult_type)), report.fingerprint(wrapper), _connection)
     return True
 
 
@@ -104,4 +104,10 @@ def probe_switch(sim_id: OptionalTargetParam = None, _connection=None):
         except Exception:
             _emit("[VKDF] switch back failed:\n{}".format(traceback.format_exc()), _connection)
     _dump("state after return", report.snapshot(sim_info), _connection)
+    _emit(
+        "[VKDF] keys differing human BEFORE vs AFTER round trip: {}".format(
+            report.diff(before, report.fingerprint(sim_info))
+        ),
+        _connection,
+    )
     return ok
