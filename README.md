@@ -17,6 +17,7 @@ a **child vampire** and run in the cheat console (`Ctrl+Shift+C`, needs `testing
 | `vkdf.probe_switch [sim_id]` | Forces form available, enters VAMPIRE form, fingerprints, returns to HUMAN |
 | `vkdf.dark_on [sim_id]` / `vkdf.dark_off [sim_id]` | Enter or leave VAMPIRE form and stay there, to inspect the Sim visually |
 | `vkdf.probe_menu [sim_id]` | Read-only. Asks the game whether Show/Hide Dark Form pass their tests and are offered to this Sim |
+| `vkdf.probe_provider [sim_id]` | Read-only. Finds which traits/buffs grant Show Dark Form and whether this Sim has them |
 
 Output goes to the console and to `Documents\Electronic Arts\The Sims 4\vamp_kids_dark_form.log`.
 

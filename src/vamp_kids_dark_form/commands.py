@@ -191,3 +191,54 @@ def probe_menu(sim_id: OptionalTargetParam = None, _connection=None):
         _emit("[VKDF] menu probe failed:\n{}".format(traceback.format_exc()), _connection)
         return False
     return True
+
+
+def _contains(value, target, depth=0):
+    if value is target:
+        return True
+    if depth > 3:
+        return False
+    if isinstance(value, dict):
+        return any(_contains(k, target, depth + 1) or _contains(v, target, depth + 1) for k, v in value.items())
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return any(_contains(v, target, depth + 1) for v in value)
+    return False
+
+
+@sims4.commands.Command("vkdf.probe_provider", command_type=sims4.commands.CommandType.Live)
+def probe_provider(sim_id: OptionalTargetParam = None, _connection=None):
+    """Read-only: which traits/buffs reference Show Dark Form, and does this Sim have them?"""
+    sim_info = _vampire_sim_info(sim_id, _connection)
+    if sim_info is None:
+        return False
+    try:
+        import services
+        import sims4.resources
+
+        target = services.get_instance_manager(sims4.resources.Types.INTERACTION).get(report.SHOW_DARK_FORM)
+        equipped = set(sim_info.trait_tracker.equipped_traits)
+        found = {}
+        for kind, resource in (("trait", sims4.resources.Types.TRAIT), ("buff", sims4.resources.Types.BUFF)):
+            for tuned in services.get_instance_manager(resource).types.values():
+                for attr in dir(tuned):
+                    if attr.startswith("__"):
+                        continue
+                    try:
+                        hit = _contains(getattr(tuned, attr), target)
+                    except Exception:
+                        continue
+                    if hit:
+                        name = "{}:{}={}".format(kind, getattr(tuned, "__name__", tuned), getattr(tuned, "guid64", "?"))
+                        found.setdefault(name, {"attrs": [], "sim_has": None})["attrs"].append(attr)
+                        if kind == "trait":
+                            found[name]["sim_has"] = tuned in equipped
+                        else:
+                            try:
+                                found[name]["sim_has"] = bool(sim_info.has_buff(tuned))
+                            except Exception:
+                                pass
+        _dump("providers of Show Dark Form", {"age": sim_info.age.name, "providers": found}, _connection)
+    except Exception:
+        _emit("[VKDF] provider probe failed:\n{}".format(traceback.format_exc()), _connection)
+        return False
+    return True
