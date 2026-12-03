@@ -56,6 +56,11 @@ def diff(a, b):
     return sorted(key for key in a if a[key] != b.get(key))
 
 
+def occult_name(key):
+    """_sim_info_map keys are plain ints on the live game, enum members elsewhere."""
+    return getattr(key, "name", None) or "OccultType({})".format(key)
+
+
 def _has_trait(sim_info, guid):
     return any(t.guid64 == guid for t in sim_info.trait_tracker.equipped_traits)
 
@@ -70,8 +75,8 @@ def snapshot(sim_info):
         "age": _safe(lambda: sim_info.age.name),
         "has_vampire_trait": _safe(lambda: _has_trait(sim_info, VAMPIRE_TRAIT)),
         "has_dark_form_trait": _safe(lambda: _has_trait(sim_info, DARK_FORM_TRAIT)),
-        "occult_types": _safe(lambda: sorted(t.name for t in tracker.occult_types)),
-        "current_occult_types": _safe(lambda: sorted(t.name for t in tracker.get_current_occult_types())),
+        "occult_types": _safe(lambda: sorted(occult_name(t) for t in sim_info.occult_types)),
+        "current_occult_types": _safe(lambda: sorted(occult_name(t) for t in tracker.get_current_occult_types())),
         "form_available": _safe(lambda: tracker.is_occult_form_available),
-        "stored_forms": _safe(lambda: sorted(t.name for t in tracker._sim_info_map)),
+        "stored_forms": _safe(lambda: sorted(occult_name(t) for t in tracker._sim_info_map)),
     }
