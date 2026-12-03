@@ -34,6 +34,14 @@ Measured in game with `vkdf.probe*` (milestone 1). These update the layer 2 asse
   characters of part-id repr per outfit, so roughly two parts each) and its genetic data. Genetic data keeps
   changing slightly on every switch; outfits stayed stable after the first round trip. Which parts were
   dropped is unknown (see `tools/casp_names.py` and the part-id dump in `vkdf.probe_switch`).
+- Second child vampire (Anaya, never switched before) behaves the same, with the same fixed Dark Form skin
+  tone `21829`. The round trip reproducibly alters the human form. Resolved part ids (`tools/casp_names.py`):
+  in every outfit the eyebrow part `cuMakeupEyebrows_MedShortMedCurved_Red` (35710) becomes `..._Black`
+  (35703), and the SPECIAL outfit is regenerated (e.g. gains `cuTop_SP07TeeDecals_MonsterBrown`). So the side
+  effect is cosmetic: re-evaluated eyebrow colour plus a regenerated SPECIAL outfit. Not data loss.
+- Dark Form outfits contain the base child head (`cuHead`), different eyebrows, adult-style `yuBodyHair_*Bald`
+  parts and many hashed-id parts that are not in the game packages (custom content from the player's Mods).
+  No vampire-specific child CAS part appears in the form; the distinctiveness is skin tone + facial attributes.
 - Not yet tested: age-up with an existing alt form; the Show/Hide Dark Form pie-menu interactions for kids
   without Super Rascals; animations; a Sim with no pre-existing alt form.
 
