@@ -1,3 +1,3 @@
-"""VampKidsDarkForm: research probe for child vampire Dark Form."""
+"""VampKidsDarkForm: Dark Form for child vampires."""
 
-__version__ = "0.0.1"
+__version__ = "0.1.0"
