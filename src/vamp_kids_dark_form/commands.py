@@ -193,6 +193,29 @@ def probe_menu(sim_id: OptionalTargetParam = None, _connection=None):
     return True
 
 
+@sims4.commands.Command("vkdf.swap", command_type=sims4.commands.CommandType.Live)
+def swap(sim_id: OptionalTargetParam = None, _connection=None):
+    """EXPERIMENT, mutating: swap the stored HUMAN and VAMPIRE forms (run again to undo)."""
+    from . import caswap
+
+    sim_info = _vampire_sim_info(sim_id, _connection)
+    if sim_info is None:
+        return False
+    try:
+        before = {str(k): report.fingerprint(w)["skin_tone"] for k, w in sim_info.occult_tracker._sim_info_map.items()}
+        if not caswap.swap_forms(sim_info):
+            _emit("[VKDF] Sim has no Dark Form", _connection)
+            return False
+        after = {str(k): report.fingerprint(w)["skin_tone"] for k, w in sim_info.occult_tracker._sim_info_map.items()}
+        _dump("skin tone per slot before", before, _connection)
+        _dump("skin tone per slot after", after, _connection)
+        _dump("live", report.fingerprint(sim_info), _connection)
+    except Exception:
+        _emit("[VKDF] swap failed:\n{}".format(traceback.format_exc()), _connection)
+        return False
+    return True
+
+
 def _contains(value, target, depth=0):
     if value is target:
         return True

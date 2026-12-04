@@ -69,11 +69,72 @@ def build_hidden_buff_simdata(table_name):
     return _append_simdata_strings(data, pointers)
 
 
+STRING_TABLE_TYPE = 0x220557DA
+STRING_TABLE_ID = 0x00D1CE0000000001  # top byte 0 = English
+VANILLA_VAMPIRE_CATEGORY = 154678  # pieMenuCategory_Vampire
+
+# (class name, instance id, string key, English pie-menu name)
+CAS_ENTRY = ("EditDarkFormInCasInteraction", 0xEAA3C0DE00000010, 0xD1CE0001, "Edit Dark Form in CAS")
+
+CAS_INTERACTION_XML = """<?xml version="1.0" encoding="utf-8"?>
+<I c="{cls}" i="interaction" m="vamp_kids_dark_form.interactions" n="VampKidsDarkForm:{cls}" s="{instance}">
+  <T n="allow_autonomous">False</T>
+  <T n="category">{category}<!--pieMenuCategory_Vampire--></T>
+  <V n="content_score" t="disabled" />
+  <T n="display_name">0x{name_key:08X}</T>
+  <E n="scoring_priority">NORMAL</E>
+  <E n="target_type">ACTOR</E>
+  <L n="test_globals">
+    <V t="sim_info">
+      <U n="sim_info">
+        <V n="ages" t="specified">
+          <L n="specified">
+            <E>CHILD</E>
+          </L>
+        </V>
+        <V n="species" t="specified">
+          <U n="specified">
+            <L n="species">
+              <E />
+            </L>
+          </U>
+        </V>
+        <E n="who">Actor</E>
+      </U>
+    </V>
+    <V t="identity">
+      <U n="identity">
+        <T n="subjects_match">True</T>
+      </U>
+    </V>
+  </L>
+</I>
+"""
+
+
+def cas_interaction_xml(cls, instance, name_key):
+    return CAS_INTERACTION_XML.format(
+        cls=cls, instance=instance, name_key=name_key, category=VANILLA_VAMPIRE_CATEGORY
+    ).encode("utf-8")
+
+
+def build_stbl(entries):
+    """English string table: {key: text}."""
+    encoded = [(key, text.encode("utf-8")) for key, text in sorted(entries.items())]
+    data = bytearray(struct.pack("<4sHBQ2sI", b"STBL", 5, 0, len(encoded), b"\0\0", sum(len(t) + 1 for _, t in encoded)))
+    for key, text in encoded:
+        data += struct.pack("<IBH", key, 0, len(text)) + text
+    return bytes(data)
+
+
 def package_resources():
     def xml(*parts):
         return (ROOT / "tuning" / Path(*parts)).read_bytes()
 
-    return (
+    cls, instance, key, _ = CAS_ENTRY
+    skin = ((cas_interaction_xml(cls, instance, key), INTERACTION_TUNING_TYPE, 0, instance),)
+    strings = build_stbl({CAS_ENTRY[2]: CAS_ENTRY[3]})
+    return skin + ((strings, STRING_TABLE_TYPE, 0x80000000, STRING_TABLE_ID),) + (
         (xml("interactions", "show_dark_form_child.xml"), INTERACTION_TUNING_TYPE, 0, SHOW_ID),
         (xml("interactions", "hide_dark_form_child.xml"), INTERACTION_TUNING_TYPE, 0, HIDE_ID),
         (xml("buffs", "dark_form_access.xml"), BUFF_TUNING_TYPE, 0, BUFF_ID),
