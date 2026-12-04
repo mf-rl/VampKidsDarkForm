@@ -83,9 +83,47 @@ def _is_marked(tracker):
     )
 
 
+_reselect_id = None
+
+
+def _reselect(sim_info):
+    """Remember the edited Sim; `_SetActiveSimState.on_enter` (hooked in install) then selects it."""
+    global _reselect_id
+    _reselect_id = sim_info.sim_id
+
+
+def _install_reselect_hook():
+    """Wrap the spin-up step that picks the selected Sim. Its data is a namedtuple, so replace it, not edit it."""
+    from zone_spin_up_service import _SetActiveSimState
+
+    original = _SetActiveSimState.on_enter
+    if getattr(original, "_vkdf", False):
+        return
+
+    def on_enter(self, *args, **kwargs):
+        global _reselect_id
+        sim_id, _reselect_id = _reselect_id, None
+        if sim_id:
+            try:
+                import services
+
+                spin_up = services.current_zone().zone_spin_up_service
+                data = spin_up._client_connect_data
+                log.log("dark_form_cas_reselect", game_chose=data.active_sim_id, edited=sim_id)
+                spin_up._client_connect_data = data._replace(active_sim_id=sim_id)
+            except Exception:
+                log.exception("dark_form_cas_reselect_failed")
+        return original(self, *args, **kwargs)
+
+    on_enter._vkdf = True
+    _SetActiveSimState.on_enter = on_enter
+
+
 def install():
-    """Wrap OccultTracker.post_load once: swap the forms back when returning from our CAS trip."""
+    """Wrap OccultTracker.post_load once (swap the forms back when returning from our CAS trip), plus the reselect hook."""
     from sims.occult.occult_tracker import OccultTracker
+
+    _install_reselect_hook()
 
     original = OccultTracker.post_load
     if getattr(original, "_vkdf", False):
@@ -97,6 +135,7 @@ def install():
                 self._pending_occult_type = None  # consume the marker; vanilla must not switch forms
                 swap_forms(self._sim_info)
                 log.log("dark_form_cas_restored", sim=self._sim_info.sim_id)
+                _reselect(self._sim_info)
         except Exception:
             self._pending_occult_type = None
             log.exception("dark_form_cas_restore_failed")
