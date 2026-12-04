@@ -54,3 +54,9 @@ mutating commands call private game APIs.
 
 Install: close the game, run `.\install_mod.ps1` (builds with Python 3.7 and copies to
 `Mods\VampKidsDarkForm`). Tests: `py -3.12 -m pytest -q tests`.
+
+## Shift+Click cheat: copy human form to Dark Form
+
+With `testingcheats true`, Shift+Click a vampire Sim and choose **Copy Human Form to Dark Form** (any age). The Dark
+Form then matches the human form exactly: skin, face, body, genetics, every outfit. It cannot be undone, so keep a
+backup. A Sim in Dark Form stays in Dark Form and the look refreshes.

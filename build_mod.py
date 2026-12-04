@@ -75,10 +75,13 @@ VANILLA_VAMPIRE_CATEGORY = 154678  # pieMenuCategory_Vampire
 
 # (class name, instance id, string key, English pie-menu name)
 CAS_ENTRY = ("EditDarkFormInCasInteraction", 0xEAA3C0DE00000010, 0xD1CE0001, "Edit Dark Form in CAS")
+# Shift+Click cheat entry (any age): copy the human form over the Dark Form.
+COPY_ENTRY = ("CopyHumanToDarkFormInteraction", 0xEAA3C0DE00000011, 0xD1CE0002, "Copy Human Form to Dark Form")
+ENTRIES = (CAS_ENTRY, COPY_ENTRY)
 
 CAS_INTERACTION_XML = """<?xml version="1.0" encoding="utf-8"?>
 <I c="{cls}" i="interaction" m="vamp_kids_dark_form.interactions" n="VampKidsDarkForm:{cls}" s="{instance}">
-  <T n="allow_autonomous">False</T>
+  <T n="allow_autonomous">False</T>{cheat}
   <T n="category">{category}<!--pieMenuCategory_Vampire--></T>
   <V n="content_score" t="disabled" />
   <T n="display_name">0x{name_key:08X}</T>
@@ -87,12 +90,7 @@ CAS_INTERACTION_XML = """<?xml version="1.0" encoding="utf-8"?>
   <L n="test_globals">
     <V t="sim_info">
       <U n="sim_info">
-        <V n="ages" t="specified">
-          <L n="specified">
-            <E>CHILD</E>
-          </L>
-        </V>
-        <V n="species" t="specified">
+{ages}        <V n="species" t="specified">
           <U n="specified">
             <L n="species">
               <E />
@@ -112,9 +110,23 @@ CAS_INTERACTION_XML = """<?xml version="1.0" encoding="utf-8"?>
 """
 
 
+CHILD_ONLY = """        <V n="ages" t="specified">
+          <L n="specified">
+            <E>CHILD</E>
+          </L>
+        </V>
+"""
+
+
 def cas_interaction_xml(cls, instance, name_key):
+    cheat = cls == COPY_ENTRY[0]  # cheat=True: only listed when Shift is held on the Sim
     return CAS_INTERACTION_XML.format(
-        cls=cls, instance=instance, name_key=name_key, category=VANILLA_VAMPIRE_CATEGORY
+        cls=cls,
+        instance=instance,
+        name_key=name_key,
+        category=VANILLA_VAMPIRE_CATEGORY,
+        cheat='\n  <T n="cheat">True</T>' if cheat else "",
+        ages="" if cheat else CHILD_ONLY,
     ).encode("utf-8")
 
 
@@ -131,9 +143,11 @@ def package_resources():
     def xml(*parts):
         return (ROOT / "tuning" / Path(*parts)).read_bytes()
 
-    cls, instance, key, _ = CAS_ENTRY
-    skin = ((cas_interaction_xml(cls, instance, key), INTERACTION_TUNING_TYPE, 0, instance),)
-    strings = build_stbl({CAS_ENTRY[2]: CAS_ENTRY[3]})
+    skin = tuple(
+        (cas_interaction_xml(cls, instance, key), INTERACTION_TUNING_TYPE, 0, instance)
+        for cls, instance, key, _ in ENTRIES
+    )
+    strings = build_stbl({key: text for _, _, key, text in ENTRIES})
     return skin + ((strings, STRING_TABLE_TYPE, 0x80000000, STRING_TABLE_ID),) + (
         (xml("interactions", "show_dark_form_child.xml"), INTERACTION_TUNING_TYPE, 0, SHOW_ID),
         (xml("interactions", "hide_dark_form_child.xml"), INTERACTION_TUNING_TYPE, 0, HIDE_ID),

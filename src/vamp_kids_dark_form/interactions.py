@@ -6,7 +6,7 @@ from sims.occult.occult_enums import OccultType
 from sims4.localization import LocalizationHelperTuning
 from ui.ui_dialog_notification import UiDialogNotification
 
-from . import caswap, log, unlock
+from . import appearance, caswap, log, unlock
 
 # Vanilla loots that mark a deliberate manual form (keeps vanilla autonomy from undoing it).
 LOOT_ADD_MANUAL_DARK_FORM = 152266
@@ -70,6 +70,23 @@ class EditDarkFormInCasInteraction(ImmediateSuperInteraction):
         except Exception:
             log.exception("dark_form_cas_failed")
             self._notify("Could not open CAS for the Dark Form. See vamp_kids_dark_form.log.")
+        return False
+
+
+class CopyHumanToDarkFormInteraction(EditDarkFormInCasInteraction):
+    """Shift+Click cheat: make the Dark Form look exactly like the human form."""
+
+    def _run_interaction_gen(self, timeline):
+        yield from ImmediateSuperInteraction._run_interaction_gen(self, timeline)
+        try:
+            if appearance.copy_human_to_dark(self.sim.sim_info):
+                self._notify("The Dark Form now matches the human form.")
+                log.log("dark_form_copied_from_human", sim=self.sim.sim_info.sim_id)
+                return True
+            self._notify("This Sim has no Dark Form.")
+        except Exception:
+            log.exception("dark_form_copy_failed")
+            self._notify("Could not copy the form. See vamp_kids_dark_form.log.")
         return False
 
 
