@@ -13,8 +13,8 @@ Date: 2026-12-03. Game: `C:\Games\The Sims 4`, Lot 51 Core 1.43.1 reports game `
 | 2. Look | Dark Form is visually distinct from the base form for children, without CAS | Medium. Needs a script-built alt form plus appearance modifiers or generated outfits |
 | (3. Custom CAS parts / face morphs) | A hand-sculpted child Dark Form | Out of scope for a script/tuning mod. Needs Sims 4 Studio assets |
 
-Child Dark Form cannot be authored in CAS, as suspected. The CAS UI is age-gated (a Flash/Scaleform
-restriction, not tunable from here). Dark Form does not need CAS to *exist*, only to be *designed*.
+The CAS UI is age-gated for the occult toggle (client-side, not tunable from here), but the full editor can still
+edit a child's Dark Form by swapping it into the human slot while CAS runs (see Milestone 3 result below).
 
 ## Probe results (2026-12-03, child vampire "Jade Ramirez", Super Rascals installed)
 
@@ -54,6 +54,23 @@ Measured in game with `vkdf.probe*` (milestone 1). These update the layer 2 asse
   `trait_OccultVampire` through Lot 51.
 - **Confirmed in game:** Show Dark Form on child vampire Jade appears, plays the vanilla change animation and switches
   to the Dark Form. The age patch was a no-op there because Super Rascals had already added CHILD.
+
+## Milestone 3 result: editing the Dark Form in the regular CAS (2026-12-04)
+
+The CAS premise above was only half right: the CAS UI has no occult toggle for children, so the stock
+Modify in CAS shows the human form even while in Dark Form. But CAS edits whatever is in the HUMAN slot.
+
+- `OccultTracker.save` writes every form (human included) into `occult_sim_infos`; `load` restores each wrapper from
+  its entry. A form switch copies the target wrapper's physical attributes and outfits to the live Sim.
+- So: swap the HUMAN and VAMPIRE wrappers before `sims.exit2cas`, and CAS edits the Dark Form with the full editor.
+- The "currently swapped" state must survive the lot unloading. `pending_occult_type` is persisted by the game across
+  the CAS trip (used by its disguise feature, `cas_commands.modify_disguise_in_cas`), so it is the marker. A wrapper
+  around `OccultTracker.post_load` swaps back when it sees: child, HUMAN form, pending VAMPIRE.
+- **Confirmed in game:** Edit Dark Form in CAS opens CAS on the Dark Form; edits stay on the Dark Form after OK; the human
+  form is unchanged; Show Dark Form shows the edited look. Log shows `dark_form_cas_entered` then `dark_form_cas_restored`.
+- Pitfall found: `send_pending_update_request_immediate` belongs to `body_type_level_tracker`, not to `SimInfo`. A
+  failed visual refresh must not abort the swap, because the data swap has already happened.
+- The earlier skin-tone cycling interactions were dropped: a menu cannot offer what the CAS editor does.
 
 ## How Dark Form works (verified in game bytecode and tuning)
 

@@ -2,10 +2,23 @@
 
 Planned The Sims 4 mod: give vampire **children** a Dark Form like adult vampires have.
 
-Status: research. See [docs/FEASIBILITY.md](docs/FEASIBILITY.md) for the verdict and how Dark Form
-works in the game scripts.
+Status: working in game. Child vampires can show/hide Dark Form and edit it in the regular full CAS. See
+[docs/FEASIBILITY.md](docs/FEASIBILITY.md) for the findings and how Dark Form works in the game scripts.
 
-## Milestone 2: child Show/Hide Dark Form (first cut, untested in game)
+## Milestone 3: edit a child's Dark Form in the regular CAS (confirmed in game)
+
+CAS offers only the human form for children (no occult-form toggle). The pie-menu entry **Edit Dark Form in CAS**:
+
+1. Swaps the stored HUMAN and VAMPIRE forms, puts the Sim in human form, and sets `pending_occult_type = VAMPIRE`
+   as a marker. The game already persists that field across the CAS trip (its own disguise feature uses it).
+2. Opens the normal `sims.exit2cas`, which now edits the Dark Form data (skin, face, eyes, clothes, accessories).
+3. On return, a wrapper around `OccultTracker.post_load` finds the marker (child vampire, human form, pending
+   VAMPIRE), swaps the forms back and clears it. The Sim ends in human form with the edited Dark Form ready.
+
+Known limits: the Sim always returns in human form; if the game is quit during CAS and the mod is then removed,
+the forms stay swapped; adults keep the vanilla CAS toggle. `vkdf.swap` is a debug command that does the swap by hand.
+
+## Milestone 2: child Show/Hide Dark Form (confirmed in game)
 
 Requires Lot 51 Core Library 1.43+. Replaces no vanilla tuning, so it can sit next to Super Rascals.
 
