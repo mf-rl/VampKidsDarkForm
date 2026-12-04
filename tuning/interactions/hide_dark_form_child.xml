@@ -66,14 +66,10 @@
         <T n="subjects_match">True</T>
       </U>
     </V>
-    <V t="occult_form_availability" />
     <V t="trait">
       <U n="trait">
         <L n="whitelist_traits">
           <T>149528<!--trait_OccultVampire_DarkForm--></T>
-        </L>
-        <L n="blacklist_traits">
-          <T>153867<!--trait_OccultVampire_Manifested: those Sims already get the vanilla entry--></T>
         </L>
       </U>
     </V>
