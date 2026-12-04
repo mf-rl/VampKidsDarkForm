@@ -171,7 +171,12 @@ def probe_menu(sim_id: OptionalTargetParam = None, _connection=None):
         context = InteractionContext(sim, InteractionContext.SOURCE_PIE_MENU, Priority.High)
         offered = set(sim.super_affordances(context))
         result = {"age": sim_info.age.name, "super_affordance_count": len(offered)}
-        for name, guid in (("show", report.SHOW_DARK_FORM), ("hide", report.HIDE_DARK_FORM)):
+        ours = {"vkdf_show": 0xEAA3C0DE00000001, "vkdf_hide": 0xEAA3C0DE00000002, "vkdf_cas": 0xEAA3C0DE00000010}
+        probes = (("show", report.SHOW_DARK_FORM), ("hide", report.HIDE_DARK_FORM)) + tuple(ours.items())
+        buff = services.get_instance_manager(sims4.resources.Types.BUFF).get(0xEAA3C0DE00000003)
+        result["vkdf_access_buff"] = {"found": buff is not None, "sim_has": bool(buff and sim_info.has_buff(buff))}
+        result["form_available"] = sim_info.occult_tracker._occult_form_available
+        for name, guid in probes:
             affordance = manager.get(guid)
             entry = {"found": affordance is not None}
             if affordance is not None:

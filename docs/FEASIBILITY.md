@@ -180,3 +180,13 @@ files into this repo.
 - `tools/dbpf.py`: read DBPF packages (`types`, `grep`)
 - `tools/pycdump.py`: dump names/strings from game `.pyc` (run with `py -3.7`; add `--dis` for bytecode)
 - `tools/casp_scan.py`, `tools/peek.py`: CAS part and resource peeking
+
+## Fresh child vampire, no Dark Form yet (2026-12-04)
+
+A second child ("Deborah", aged down with MCCC) had `form_available: false` and only the human form stored. The
+Show entry copied the vanilla `occult_form_availability` test, so it was hidden; the first child only passed it because
+the earlier probe commands had set the flag. Fixed by dropping that test and the Manifested exclusion from our Show/Hide
+(vanilla offers children no entry at all without Super Rascals, so Manifested kids need ours too). Our Show sets
+`_occult_form_available` itself. With Super Rascals installed a Manifested child may see both entries (cosmetic).
+Confirmed in game: Show, Hide and Edit Dark Form in CAS all work on that Sim; `vkdf.probe_menu` now reports our own
+entries and the access buff (`vkdf_access_buff`, `vkdf_show`, `vkdf_hide`, `vkdf_cas`).
