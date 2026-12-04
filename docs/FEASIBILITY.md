@@ -70,6 +70,10 @@ Modify in CAS shows the human form even while in Dark Form. But CAS edits whatev
   form is unchanged; Show Dark Form shows the edited look. Log shows `dark_form_cas_entered` then `dark_form_cas_restored`.
 - Pitfall found: `send_pending_update_request_immediate` belongs to `body_type_level_tracker`, not to `SimInfo`. A
   failed visual refresh must not abort the swap, because the data swap has already happened.
+- **Also confirmed, without Super Rascals installed:** the age patch ran for real (`dark_form_trait_ages` with
+  `"changed": true`), Show/Hide and the CAS edit work, Cancel in CAS leaves a clean human Sim, an edit made while in
+  Dark Form lands on the Dark Form, and the result survives save and reload. This mod does not create child vampires;
+  it only gives existing ones Dark Form.
 - The earlier skin-tone cycling interactions were dropped: a menu cannot offer what the CAS editor does.
 
 ## How Dark Form works (verified in game bytecode and tuning)
