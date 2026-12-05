@@ -8,6 +8,8 @@ is currently in Dark Form.
 
 from sims.occult.occult_enums import OccultType
 
+from . import log
+
 
 def dark_form_wrapper(sim_info, create=False):
     """The stored VAMPIRE wrapper; with `create`, build it first (as the engine does on a first switch)."""
@@ -44,3 +46,17 @@ def copy_human_to_dark(sim_info):
         if was_dark:
             tracker.switch_to_occult_type(OccultType.VAMPIRE)
     return True
+
+
+def refresh_live(sim_info):
+    """Force the client to redraw the Sim from its data (physical attributes, outfit, suntan, hair). Never raises."""
+    try:
+        sim_info.resend_physical_attributes()
+        sim_info.resend_current_outfit()
+        sim_info.force_resend_suntan_data()
+        hair = sim_info.body_type_level_tracker
+        if hair is not None:
+            hair.refresh_hair_growth_commodities()
+            hair.send_pending_update_request_immediate()
+    except Exception:
+        log.exception("dark_form_refresh_failed")

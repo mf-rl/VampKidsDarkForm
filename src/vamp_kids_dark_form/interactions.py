@@ -44,6 +44,7 @@ class _DarkFormChildInteraction(SuperInteraction):
             tracker = sim_info.occult_tracker
             tracker._occult_form_available = True
             tracker.switch_to_occult_type(self.target_form)
+            appearance.refresh_live(sim_info)
             self._apply_manual_loot()
             log.log("dark_form_switched", interaction=self.name, sim=sim_info.sim_id, form=str(self.target_form))
         except Exception:

@@ -38,6 +38,9 @@ game options, and restart. Building from source: close the game, run `.\install_
 - If you quit the game while inside that CAS session and then remove the mod, the Sim's two forms stay swapped.
 - With Super Rascals installed, a child who also has the vanilla Manifested trait may see two Show/Hide entries.
 - Adult and teen vampires keep the vanilla CAS toggle; the Edit entry is for children only.
+- Mods that force an outfit on a Sim (uniform mods such as Fashion Authority) can interfere: editing the Dark Form
+  or switching forms while a forced uniform is on can make one form show the other's look. Take the uniform off
+  (put the Sim in a normal outfit) before using Edit Dark Form in CAS.
 
 ## Troubleshooting
 

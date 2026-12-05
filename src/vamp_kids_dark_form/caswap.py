@@ -4,11 +4,11 @@ CAS only offers the human form for children (no occult-form toggle). The tracker
 form in `occult_sim_infos`, so if the HUMAN slot holds the Dark Form data while CAS runs, the
 regular editor edits it. Flow:
 
-1. `enter_cas`: swap the HUMAN and VAMPIRE slots, mark it with `pending_occult_type = VAMPIRE`
+1. `enter_cas`: swap the HUMAN and VAMPIRE slots, mark it with `pending_occult_type = HUMAN`
    (the game already persists that field across the CAS trip, for its own disguise feature),
    then open CAS.
 2. Entering CAS unloads the lot. On load, our `OccultTracker.post_load` wrapper sees the marker
-   (child vampire, HUMAN form, pending VAMPIRE), swaps the slots back and clears the marker.
+   (child vampire, HUMAN form, pending HUMAN), swaps the slots back and clears the marker.
 """
 
 from sims.occult.occult_enums import OccultType
@@ -17,7 +17,8 @@ from sims.sim_info_types import Age
 
 from . import appearance, log
 
-_MARKER = OccultType.VAMPIRE
+# HUMAN, not VAMPIRE: a VAMPIRE pending form may switch CAS into occult-form mode and hide parts (CC) lacking that flag.
+_MARKER = OccultType.HUMAN
 
 
 def swap_forms(sim_info):
@@ -37,16 +38,7 @@ def swap_forms(sim_info):
     sim_info.load_outfits(dark.save_outfits())
     if sim_info.has_outfit(current_outfit):
         sim_info.set_current_outfit(current_outfit)
-    try:  # the data swap above is complete; a failed visual refresh must not abort the caller
-        sim_info.resend_physical_attributes()
-        sim_info.resend_current_outfit()
-        sim_info.force_resend_suntan_data()
-        hair = sim_info.body_type_level_tracker
-        if hair is not None:
-            hair.refresh_hair_growth_commodities()
-            hair.send_pending_update_request_immediate()
-    except Exception:
-        log.exception("dark_form_swap_refresh_failed")
+    appearance.refresh_live(sim_info)  # the data swap above is complete; a failed redraw must not abort it
     return True
 
 
