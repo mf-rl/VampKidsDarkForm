@@ -48,4 +48,4 @@ Everything the mod does is logged to `Documents\Electronic Arts\The Sims 4\vamp_
 
 ## License
 
-Apache License 2.0, see [LICENSE](LICENSE). Development notes are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) and the research in [docs/FEASIBILITY.md](docs/FEASIBILITY.md).
+Apache License 2.0, see [LICENSE](LICENSE). Development notes and how the game's Dark Form works are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
